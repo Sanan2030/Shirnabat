@@ -20,6 +20,10 @@ Müştəri üçün **Daxil ol → Yeni müştəri hesabı yarat** seçin. İşç
 
 ## Vercel
 
+[Şirnabatı aç](https://shirnabat.vercel.app/) · [PostgreSQL bağlantısını yoxla](https://shirnabat.vercel.app/health)
+
+Canlı nümayişdə yalnız sınaq məlumatlarından istifadə edin. Lokal Docker şifrəsi bu saytda keçərli deyil.
+
 1. [Vercel](https://vercel.com/new) üzərindən `Sanan2030/Shirnabat` repozitoriyasını import edin. Production Branch `main`, Root Directory `./`, Framework Preset `Other`. Build və Install əmrlərinə əlavə dəyər yazmayın. Çıxış qovluğu konfiqurasiyada `public` seçilib.
 2. Boş PostgreSQL bazasının bağlantı sətrini `DATABASE_URL` kimi, ilk administrator şifrəsini `ADMIN_PASSWORD` kimi daxil edin. `ADMIN_EMAIL` istəyə bağlıdır. Şifrə ən azı 12 simvol olmalıdır.
 3. Deploy edin. Dəyişənlər sonradan əlavə edilibsə, yenidən deploy edin. `/health` səhifəsində `ok` doğru və `database` dəyəri `postgresql` olmalıdır. İlk sorğu cədvəlləri və nümunə məhsulları yaradır.
