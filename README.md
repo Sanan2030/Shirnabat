@@ -32,9 +32,10 @@ Canlı nümayişdə yalnız sınaq məlumatlarından istifadə edin. Lokal Docke
 
 ## Sürətli yerli sınaq və testlər
 
-Python 3.12 ilə SQLite rejimində əlavə paket tələb olunmur. İlk açılışda terminalda yaranan yerli administrator şifrəsini saxlayın.
+Python 3.12 ilə QR və Excel daxil olmaqla bütün funksiyalar üçün asılılıqları quraşdırın. İlk açılışda terminalda yaranan yerli administrator şifrəsini saxlayın.
 
 ```sh
+python3 -m pip install -r requirements.txt
 python3 run.py
 python3 -m unittest discover -v
 ```
@@ -54,12 +55,13 @@ coverage report -m
 
 ## Kod xəritəsi
 
-- `public/` — Azərbaycan dilində veb interfeys və yerli vektor illüstrasiyaları.
+- `public/` — AZ, EN, RU interfeysi, açıq və tünd rejim, AI ilə hazırlanmış nümunə məhsul şəkilləri.
 - `api/service.py`, `bakery/http.py` — WSGI giriş nöqtəsi, HTTP yoxlamaları və JSON loglar.
 - `bakery/accounts.py` — parol və sessiya, işçi rolları.
-- `bakery/inventory.py` — resept, partiya, FIFO, rezerv və faktiki sərf.
+- `bakery/inventory.py` — resept, partiya, FIFO/FEFO, rezerv və faktiki sərf.
 - `bakery/orders.py` — sifariş, kassa, növbə, istehsal və çatdırılma keçidləri.
 - `bakery/views.py` — rola uyğun məlumatlar və hesabatlar.
+- `bakery/studio.py` — məhsullar, inventar, bonus, şəxsi kabinet, vaxt və nüsxələr.
 - `bakery/db.py`, `bakery/migrations/` — tranzaksiya, sxem və ilkin məlumatlar.
 
 Mənbə tələbləri “Kishmish” biznes sənədi, iki BPMN faylı və semestr qaydalarıdır. Xüsusi mövzunun müəllimlə razılaşdırılması, üzvlərin əlavə edilməsi, icmal və budaq qorunması komanda tərəfindən təsdiqlənməlidir. [AI və komanda prosesi](docs/PROCESS.md).

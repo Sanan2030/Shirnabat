@@ -33,6 +33,8 @@ GitHub Actions push, PR və manual işəsalmada Ruff və JavaScript sintaksisi, 
 | Birbaşa asılılıq | Versiya | Lisenziya və məqsəd |
 |---|---|---|
 | [psycopg](https://pypi.org/project/psycopg/3.2.13/) və [binary](https://pypi.org/project/psycopg-binary/3.2.13/) | 3.2.13 | LGPL-3.0-only · PostgreSQL adapteri |
+| [qrcode](https://pypi.org/project/qrcode/8.2/) | 8.2 | BSD · qəbzin QR matrisi |
+| [XlsxWriter](https://pypi.org/project/xlsxwriter/3.2.9/) | 3.2.9 | BSD-2-Clause · cədvəl ixracı |
 | [Waitress](https://pypi.org/project/waitress/3.0.2/) | 3.0.2 | ZPL-2.1 · yalnız Docker HTTP serveri |
 | [Ruff](https://pypi.org/project/ruff/0.14.10/) | 0.14.10 | MIT · format və lint |
 | [coverage.py](https://pypi.org/project/coverage/7.12.0/) | 7.12.0 | Apache-2.0 · test örtüyü |

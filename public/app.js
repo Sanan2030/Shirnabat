@@ -19,7 +19,7 @@ const pages = {
 let state, tab, query="", category="Hamısı", filter="", cart={}, sale={}, timer, busy=false, revision=0;
 const esc = v => String(v??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const az = s=>s.toLocaleLowerCase("az");
-const money = v=>(v/100).toFixed(2).replace(".",",")+" ₼";
+const money = v=>(v/100).toFixed(2).replace(".",",")+" AZN";
 const role = ()=>state.me?.role||"guest";
 const product = id=>state.products.find(p=>p.id===id);
 const count = items=>Object.values(items).reduce((s,n)=>s+n,0);
@@ -103,7 +103,7 @@ function stepper(id,n,mode="cart") {
   return `<div class="step">${button("minus","−","mini",mode+":"+id)}<b>${n}</b>${button("plus","+","mini",mode+":"+id)}</div>`;
 }
 function cards() {
-  const products=state.products.filter(p=>(category==="Hamısı"||p.category===category||(category==="Sevimlilər"&&state.favorites.includes(p.id)))&&az(p.name+" "+p.ingredients.join(" ")).includes(az(query.trim())));
+  const products=state.products.filter(p=>(category==="Hamısı"||p.category===category||(category==="Sevimlilər"&&state.favorites.includes(p.id)))&&az(p.name+" "+p.ingredients.join(" ")+" "+translate(p.name+" "+p.ingredients.join(" "))).includes(az(query.trim())));
   if(!products.length)return empty("Bu axtarışa uyğun məhsul tapılmadı.");
   return grid(products.map(p=>`<article class="product"><div class="art ${p.id}">${picture(p)}${state.me?button("favorite",state.favorites.includes(p.id)?"♥":"♡","heart",p.id):""}</div>
     <div class="pad"><small>${esc(p.category)} · ${p.size_code==="L"?"böyük":"kiçik"}</small><h2>${esc(p.name)}</h2>
@@ -273,6 +273,7 @@ function clickAction(a,v) {
     case "minus": {
       const items=id==="cart"?cart:sale;
       const p=product(act);
+      if(!p||!p.active)throw Error("Məhsul tapılmadı.");
       const n=(items[act]||0)+(a==="plus"?1:-1);
       if(a==="plus"&&n>Math.min(500,id==="cart"?p.available:p.stock))throw Error("Bu qədər məhsul yoxdur.");
       if(n<=0)delete items[act];else items[act]=n;
@@ -298,7 +299,7 @@ function clickAction(a,v) {
     case "lot": {
       const raw=Object.values(state.raw);
       dialog("Mal qəbulu",select("ingredient","Xammal",raw.map(i=>opt(i.id,i.name)).join(""))+
-        input("code","Partiya nömrəsi")+input("supplier","Təchizatçı","text","","required list=vendors")+`<datalist id="vendors">${state.suppliers.map(x=>opt(x.name,x.name)).join("")}</datalist>`+input("cost","Alış · ₼/kq","number","","required min=0.01 step=0.01")+input("amount","Miqdar · q","number","","required min=1")+
+        input("code","Partiya nömrəsi")+input("supplier","Təchizatçı","text","","required list=vendors")+`<datalist id="vendors">${state.suppliers.map(x=>opt(x.name,x.name)).join("")}</datalist>`+input("cost","Alış · AZN/kq","number","","required min=0.01 step=0.01")+input("amount","Miqdar · q","number","","required min=1")+
         input("minimum","Minimum · q","number",raw[0].minimum,"required min=0")+
         input("expires","Son istifadə tarixi","date","","required min="+state.today)+submit("Qəbul et"),"lots");break;
     }
@@ -311,7 +312,7 @@ function clickAction(a,v) {
         select("role","Rol",u.role==="customer"?opt("customer",labels.customer):staffOpts(u.role))+
         select("active","Hesab",opt(1,"Aktiv",u.active)+opt(0,"Bağlı",!u.active))+submit("Yadda saxla")+button("reset","Şifrəni yenilə","soft",id),"accounts");break;
     }
-    case "openShift":dialog("Növbə aç",input("opening","Başlanğıc məbləği · ₼","number",0,"required min=0 step=0.01")+submit("Aç"),"openShift");break;
+    case "openShift":dialog("Növbə aç",input("opening","Başlanğıc məbləği · AZN","number",0,"required min=0 step=0.01")+submit("Aç"),"openShift");break;
     case "closeShift":
       if(confirm("Növbə bağlansın?")){sale={};return send("shift",{action:"close"},"Z-hesabat hazırdır.");}break;
     case "receipt":receipt(activeOrder(id));break;

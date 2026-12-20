@@ -39,3 +39,15 @@ Lokal SQLite faylı daimi serverdə sadədir. Vercel funksiyalarının müxtəli
 ### Nəticə
 
 PostgreSQL ünvanı və ilkin admin şifrəsi buludda ayrıca verilməlidir. İki SQL mühərrikində eyni inteqrasiya testləri işləyir. WSGI giriş yoxlamaları və marşrutlar tətbiqdə açıq yazılır.
+
+## ADR-003 · Partiya prioriteti
+
+Qəbul sırası və son istifadə sırası fərqlənə bilər. Yararsız lotları hər iki rejimdə kənarlaşdırırıq. Standart FIFO əvvəl daxil olanı, FEFO tez vaxtı bitəni seçir. Bərabərlikdə qəbul vaxtı və ID qərar verir. Köhnə rezerv yenidən yazılmır, sərf vaxtı mövcud strategiya işləyir.
+
+## ADR-004 · Təkrar sorğular
+
+Şəbəkə kəsiləndə müştəri eyni request açarı ilə yenidən göndərə bilər. Unikal istifadəçi və açar cütü eyni ID-ni saxlayır. Yeni cəhd üçün ayrıca açar lazımdır. Stok kilidi və bu açar iki ayrı problemi həll edir.
+
+## ADR-005 · Giriş və nüsxə
+
+Parolun bərpası admin tərəfindən edilir. Öz şifrəsini dəyişən istifadəçi cari şifrəni daxil edir. Şifrə yenilənəndə sessiyalar silinir. Gündəlik JSON eyni bazada saxlanır, böyük itkiyə qarşı ayrıca nüsxəni əvəz etmir.

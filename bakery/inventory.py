@@ -22,6 +22,8 @@ def stock(db):
 def catalog(db, raw, internal=False):
     rows = db.all("SELECT * FROM products ORDER BY CASE id WHEN 'berry' THEN 0 WHEN 'pakhlava' THEN 1 WHEN 'choco' THEN 2 ELSE 3 END,name")
     for product in rows:
+        if product["image"]:
+            product["image"] = "/v1/photo?id=" + product["id"]
         recipe = json.loads(product.pop("recipe"))
         product["ingredients"] = [raw[k]["name"] for k in recipe]
         product["available"] = min(raw[k]["free"] // q for k, q in recipe.items())

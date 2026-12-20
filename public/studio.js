@@ -27,7 +27,7 @@ function customization(){
     ${input("people","Nəfər sayı","number",6,"min=1 max=500")}${imgInput()}
     <small>Çəki və dizayn arzu kimi ötürülür. Qiymət və sərf səbətdəki ədədə əsaslanır.</small></div>`+
     select("coupon","Kupon",opt("","—")+state.coupons.map(c=>opt(c.code,c.code+" · "+c.percent+"%")).join(""))+
-    input("points","Bonus · "+state.me.points+" × 0,01 ₼","number",0,"min=0 max="+state.me.points)+
+    input("points","Bonus · "+state.me.points+" × 0,01 AZN","number",0,"min=0 max="+state.me.points)+
     `<div class="note" id="net">${money(total(cart))}</div>`;
 }
 function reprice(form){
@@ -96,7 +96,7 @@ function editProduct(id){
   const p=product(id)||{};
   dialog("Məhsul",hidden("id",id)+input("name","Ad","text",p.name)+input("category","Kateqoriya","text",p.category)+
     select("size","Ölçü",opt("S","Kiçik")+opt("L","Böyük",p.size_code==="L"))+
-    cashInput("price","Qiymət · ₼",p.price)+cashInput("overhead","Qablaşdırma və digər · ₼",p.overhead)+
+    cashInput("price","Qiymət · AZN",p.price)+cashInput("overhead","Qablaşdırma və digər · AZN",p.overhead)+
     input("allergens","Allergenlər","text",p.allergens)+imgInput()+"<h3>Resept · q</h3>"+
     Object.entries(state.ingredients).map(([k,t])=>input("q_"+k,esc(t),"number",p.recipe?.[k]||0,"required min=0")).join("")+
     submit("Yadda saxla"),"op-product");
@@ -164,7 +164,7 @@ async function studioClick(a,v){
         select("priority","Prioritet",opt("0","Normal")+opt("1","Təcili",o.priority))+input("minutes","Müddət · dəq","number",o.minutes,"required min=1 max=1440"));
     }
     case "review":return edit("Rəy yaz",select("rating","Qiymət",[5,4,3,2,1].map(n=>opt(n,"★".repeat(n))).join(""))+input("comment","Rəy","text","","maxlength=280"));
-    case "wage":return edit("Saatlıq tarif",cashInput("wage","₼",state.users.find(u=>u.id===v).wage));
+    case "wage":return edit("Saatlıq tarif",cashInput("wage","AZN",state.users.find(u=>u.id===v).wage));
     case "coupon":{
       const c=state.coupons.find(x=>x.code===v);
       return edit("Kupon",input("code","Kod","text",v)+input("percent","Endirim · %","number",c?.percent||10,"required min=1 max=80")+select("active","Status",opt(1,"Aktiv")+opt(0,"Bağlı",c?.active===0)));

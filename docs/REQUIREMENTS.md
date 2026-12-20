@@ -168,4 +168,4 @@ test_signup_sessions_and_roles · browser.cjs · əl ilə CSV yoxlaması
 
 ## Sərhədlər
 
-Mağaza üçün plan hazır stoku artırır, kassada satış həmin stokdan silinir. Onlayn sifariş resept üzrə ayrıca hazırlanır. Xüsusi istək qeyddir. Resepti və allergenləri avtomatik dəyişmir. İstifadəçiyə çatdırılmanın statusu göstərilir. Ödəniş, geri ödəniş və terminal yalnız simulyasiyadır. Real OTP, bank, fiskal POS, kart saxlama, biometrika, GPS, aylıq abunə, avtomatik ehtiyat nüsxəsi və hüquqi uyğunluq sertifikatı daxil deyil. 100 paralel istifadəçi üzrə performans təsdiqlənməyib.
+Mağaza üçün plan hazır stoku artırır, kassada satış həmin stokdan silinir. Onlayn sifariş resept üzrə ayrıca hazırlanır. Xüsusi istək qeyddir. Resepti və allergenləri avtomatik dəyişmir. İstifadəçiyə çatdırılmanın statusu göstərilir. Ödəniş, geri ödəniş və terminal yalnız simulyasiyadır. Real OTP, bank, fiskal POS, kart saxlama, biometrika, GPS, aylıq abunə, bazadan kənar avtomatik ehtiyat nüsxəsi və hüquqi uyğunluq sertifikatı daxil deyil. Eyni anda başlayan 100 müştəri ilə 12 icra yerində rezervin bütövlüyü sınaqdan keçirilib. Bu sınaq canlı saytın sürət zəmanəti vermir.

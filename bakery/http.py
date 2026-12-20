@@ -1,4 +1,5 @@
 """WSGI interfeysi. Yerli server və Vercel eyni tətbiqdən istifadə edir."""
+import base64
 import json
 import mimetypes
 import os
@@ -103,7 +104,15 @@ def app(env, start_response):
     content_type = "application/json; charset=utf-8"
     try:
         file = path or "index.html"
-        if re.fullmatch(r"[\w-]+\.(html|css|js|json|svg|webp|woff2)", file) and (PUBLIC / file).is_file():
+        if path == "photo":
+            require(env["REQUEST_METHOD"] == "GET", "HTTP metodu yanlışdır.", 405)
+            pid = parse_qs(env.get("QUERY_STRING", "")).get("id", [""])[0]
+            with transaction(False) as db:
+                photo = db.one("SELECT image FROM products WHERE id=?", pid)
+            require(photo and photo["image"], "Şəkil tapılmadı.", 404)
+            content_type = "image/jpeg"
+            body = base64.b64decode(photo["image"].split(",", 1)[1])
+        elif re.fullmatch(r"[\w-]+\.(html|css|js|json|svg|webp|woff2)", file) and (PUBLIC / file).is_file():
             content_type = mimetypes.guess_type(file)[0] or "application/octet-stream"
             body = (PUBLIC / file).read_bytes()
         else:

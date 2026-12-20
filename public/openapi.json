@@ -1,0 +1,856 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Şirnabat",
+    "version": "2.0.0",
+    "description": "Bakı vaxtı. Qəpik və qram. Demo ödəniş."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Baza bağlantısı",
+        "description": "Açıq",
+        "operationId": "health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        }
+      }
+    },
+    "/v1/state": {
+      "get": {
+        "summary": "Rola uyğun görünüş",
+        "description": "Açıq",
+        "operationId": "state",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        }
+      }
+    },
+    "/v1/register": {
+      "post": {
+        "summary": "Gmail ilə müştəri hesabı",
+        "description": "Açıq",
+        "operationId": "register",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password",
+                  "phone",
+                  "name"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/login": {
+      "post": {
+        "summary": "Sessiya aç",
+        "description": "Açıq",
+        "operationId": "login",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/logout": {
+      "post": {
+        "summary": "Sessiyanı bitir",
+        "description": "Açıq",
+        "operationId": "logout",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        }
+      }
+    },
+    "/v1/staff": {
+      "post": {
+        "summary": "Yeni işçi",
+        "description": "Admin",
+        "operationId": "staff",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "cashier",
+                      "baker",
+                      "warehouse",
+                      "courier"
+                    ]
+                  }
+                },
+                "required": [
+                  "email",
+                  "password",
+                  "phone",
+                  "name",
+                  "role"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/accounts": {
+      "post": {
+        "summary": "Rolu və aktivliyi dəyiş",
+        "description": "Admin",
+        "operationId": "accounts",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "role",
+                  "active"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/lots": {
+      "post": {
+        "summary": "Partiya qəbulu",
+        "description": "Admin, anbar",
+        "operationId": "lots",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ingredient": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "supplier": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "integer"
+                  },
+                  "minimum": {
+                    "type": "integer"
+                  },
+                  "cost": {
+                    "type": "integer"
+                  },
+                  "expires": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ingredient",
+                  "code",
+                  "supplier",
+                  "amount",
+                  "minimum",
+                  "expires"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orders": {
+      "post": {
+        "summary": "Rezerv, istehsal planı və ya kassa satışı",
+        "description": "Müştəri, kassir, admin",
+        "operationId": "orders",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "web",
+                      "pos",
+                      "plan"
+                    ]
+                  },
+                  "request": {
+                    "type": "string",
+                    "minLength": 12
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "delivery": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "due": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "payment": {
+                    "type": "string"
+                  },
+                  "simulate": {
+                    "type": "string"
+                  },
+                  "custom": {
+                    "type": "boolean"
+                  },
+                  "weight": {
+                    "type": "integer"
+                  },
+                  "people": {
+                    "type": "integer"
+                  },
+                  "coupon": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "type": "integer"
+                  },
+                  "photo": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "channel",
+                  "request",
+                  "items"
+                ]
+              },
+              "example": {
+                "channel": "web",
+                "items": {
+                  "berry": 1
+                },
+                "request": "demo-order-12345",
+                "delivery": "pickup",
+                "phone": "0000000000",
+                "due": "YYYY-MM-DD",
+                "payment": "later"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shift": {
+      "post": {
+        "summary": "Kassa növbəsi",
+        "description": "Kassir, admin",
+        "operationId": "shift",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "close"
+                    ]
+                  },
+                  "opening": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/transition": {
+      "post": {
+        "summary": "Status keçidi",
+        "description": "Keçidin icraçısı",
+        "operationId": "transition",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "request",
+                      "grant",
+                      "reject",
+                      "finish",
+                      "claim",
+                      "depart",
+                      "deliver",
+                      "pickup",
+                      "cancel"
+                    ]
+                  },
+                  "actual": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "quality": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "action"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ops": {
+      "post": {
+        "summary": "İdarəetmə əməliyyatı",
+        "description": "Əməliyyata görə. Cədvəl üçün docs/API.md sənədinə baxın. Hər əməliyyat əlavə parametrləri özü yoxlayır.",
+        "operationId": "ops",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "favorite",
+                      "review",
+                      "password",
+                      "reset",
+                      "revoke",
+                      "in",
+                      "out",
+                      "count",
+                      "supplier",
+                      "strategy",
+                      "product",
+                      "toggle",
+                      "wage",
+                      "coupon",
+                      "assign",
+                      "snapshot",
+                      "excel"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/qr": {
+      "get": {
+        "summary": "Qəbzin QR matrisi",
+        "description": "Qəbz sahibi, admin",
+        "operationId": "qr",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/design": {
+      "get": {
+        "summary": "Dizayn şəkli",
+        "description": "Sahib, admin, aktiv istehsalda aşpaz",
+        "operationId": "design",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON nəticəsi"
+          },
+          "400": {
+            "description": "Yanlış sahə"
+          },
+          "401": {
+            "description": "Sessiya yoxdur"
+          },
+          "403": {
+            "description": "İcazə yoxdur"
+          },
+          "409": {
+            "description": "Biznes ziddiyyəti"
+          },
+          "429": {
+            "description": "Limit"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/photo": {
+      "get": {
+        "summary": "Məhsul şəkli",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JPEG",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Şəkil yoxdur"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sid"
+      }
+    }
+  }
+}

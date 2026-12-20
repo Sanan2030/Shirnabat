@@ -29,6 +29,8 @@ jobs:
           node --check public/app.js
           node --check public/studio.js
           node --check public/lang.js
+          node --check public/explorer.js
+          python -m json.tool public/openapi.json >/dev/null
       - name: SQLite tests and coverage
         run: |
           coverage run --branch --source=bakery -m unittest discover -v

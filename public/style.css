@@ -113,3 +113,5 @@ progress{width:100%;accent-color:var(--wine);height:10px}main>.grid+.grid,.panel
 [data-theme=dark] button:hover{background:#f5c285;color:#391523}}
 @media(max-width:720px){.lane{padding:9px}.top .actions{justify-content:flex-end}.top{justify-content:center}.top .actions button{max-width:110px}.hero h1{font-size:40px}.hero{padding:25px}.actions .theme{padding:3px 6px}#lang{padding:5px}.top .brand{margin-right:auto}.top nav:has(:nth-child(6)){justify-content:center}}
 @media print{.hero{display:none}.panel{break-inside:avoid}#qr{print-color-adjust:exact}}
+
+pre{overflow:auto;max-height:60vh}a{color:var(--wine)}.row>strong{overflow-wrap:anywhere}

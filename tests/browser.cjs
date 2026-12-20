@@ -18,7 +18,7 @@ async function run() {
     return p;
   };
   async function proof(p,name){
-    const file=await p.screenshot({type:"jpeg",quality:75,path:"proof/"+name+".jpg"});
+    const file=await p.screenshot({type:"jpeg",quality:86,style:"#toast{display:none!important}",path:"proof/"+name+".jpg"});
     if(process.env.DOC_CAPTURE==="1")for(const part of file.toString("base64").match(/.{1,3900}/g))console.log("SHOT:"+name+":"+part);
   }
   const click = (p, name) => p.getByRole("button", {name,exact:true}).first().click();

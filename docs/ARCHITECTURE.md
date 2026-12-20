@@ -34,7 +34,7 @@ Brauzer sifariş, istehsal və çatdırılma bölmələrini aktiv pəncərədə 
 | Modul | Açıq funksiyalar | Məsuliyyət |
 |---|---|---|
 | accounts | create, login, current, change | Kimlik, sessiya və rollar |
-| inventory | catalog, stock, receive, reserve, release, consume | FIFO və lot qalıqları |
+| inventory | catalog, stock, receive, reserve, release, consume | FIFO/FEFO və lot qalıqları |
 | orders | place, transition, shift | Satış, plan, status və icazələr |
 | views | state, order_list | Rol üzrə cavab və məxfilik |
 | db | transaction, migrate | Atomiklik və versiyalı SQL |
@@ -103,3 +103,7 @@ Sorğu və təsdiq `material` sahəsindədir, əsas status bu vaxt `preparing` q
 ## Paralellik
 
 Yazı tranzaksiyaları PostgreSQL-də eyni `pg_advisory_xact_lock(740130)` kilidini, SQLite-da `BEGIN IMMEDIATE` istifadə edir. Bütün proseslər sərbəst miqdarı kiliddən sonra oxuyur. Bu, kiçik bir sex üçün sadədir, paralel yazıları məhdudlaşdırır. Fiziki stok yalnız istehsal bağlananda azalır. Yeni və ya artıq sərf çatmırsa istisna bütün dəyişiklikləri geri qaytarır. Qramlar tam ədəddir, məbləğlər qəpiklədir, vaxt Bakı vaxtıdır.
+
+## 003_studio.sql
+
+`bakery/studio.py` məhsul kartlarını, iş vaxtını, qiymətləndirmə və bonusları, sayım və ixracı idarə edir. Gündə ilk uğurlu səlahiyyətli biznes əməliyyatından əvvəl eyni bazada son 7 aktiv günün JSON nüsxəsi saxlanır. Şifrə həzmləri, sessiyalar və uğursuz cəhd cədvəli çıxarılır. Ayrıca bazaya bərpa üçün tam pg_dump lazımdır. Nüsxə ixracı şəxsi məlumat ehtiva etdiyindən GitHub-a yüklənmir.

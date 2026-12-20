@@ -266,7 +266,9 @@ class Flow(unittest.TestCase):
         self.ops("product", self.client, 403)
         item = dict(name="Keks", category="Mini", size="S", price=250, recipe={"nuts": 10}, allergens="Qoz", overhead=50)
         pid = self.ops("product", **item)["id"]
-        self.ops("product", id=pid, **dict(item, price=300))
+        self.ops("product", expected=400, id=pid, photo="data:text/plain,wrong", **item)
+        self.ops("product", id=pid, photo="data:image/jpeg;base64,/9j/2Q==", **dict(item, price=300))
+        self.assertEqual(call("/v1/photo?id="+pid)[1], bytes.fromhex("ffd8ffd9"))
         self.ops("toggle", id=pid)
         self.assertEqual(call("/v1/orders", basket(items={pid: 1}), self.client)[0], 404)
         self.ops("supplier", name="Test", contact="A")
