@@ -52,6 +52,7 @@ async function run() {
     await click(a,"Təsdiqlə");
     await a.locator(".preparing").waitFor();
     await click(a,"İstehsal");
+    await a.getByRole("button",{name:"Anbara sorğu göndər"}).waitFor();
     await proof(a,"kitchen");
     await click(a,"Anbara sorğu göndər");
     await a.getByText("Xammal · Anbarın cavabı gözlənilir").waitFor();

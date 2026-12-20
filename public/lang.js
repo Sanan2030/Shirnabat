@@ -239,9 +239,9 @@ Kakao|Cocoa|Какао
 Çiyələk|Strawberries|Клубника
 Bal|Honey|Мёд
 Semestr layihəsi · Ödənişlər sınaq rejimindədir|Semester project · Simulated payments|Семестровый проект · Демо-оплата`.split("\n").map(x=>x.split("|")).sort((a,b)=>b[0].length-a[0].length);
-const words=new Map(dictionary.map(x=>[x[0],x[language==="en"?1:2]]));
+const words=new Map(dictionary.map(x=>[x[0],x]));
 const terms=new RegExp("(?<![\\p{L}\\p{N}])("+dictionary.map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![\\p{L}\\p{N}])","gu");
-const translate=s=>language==="az"?s:s.replace(terms,x=>words.get(x));
+const translate=s=>language==="az"?s:s.replace(terms,x=>words.get(x)[language==="en"?1:2]);
 function localize(node){
   if(node.nodeType===3){
     const v=translate(node.data);if(node.data!==v)node.data=v;
