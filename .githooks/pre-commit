@@ -1,5 +1,5 @@
 #!/bin/sh
 set -eu
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.py' | xargs -0 -r ruff format --check
 ruff check .
-ruff format --check .
 python3 -m unittest discover

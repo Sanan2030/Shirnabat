@@ -45,6 +45,10 @@ jobs:
           docker compose up --build --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:3000/health | grep postgresql
           curl -fsS http://127.0.0.1:3000/v1/state | grep products
+      - name: Browser checkout and production
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/ui/node_modules" node tests/browser.cjs
       - name: Semgrep
         run: |
           docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep semgrep scan --config p/python --severity ERROR --error --metrics=off bakery api

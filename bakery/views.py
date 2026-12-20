@@ -19,7 +19,9 @@ def order_list(db, user):
     condition = FILTERS[role]
     values = [user["id"]] if "?" in condition else []
     rows = db.all(
-        "SELECT o.*,u.name FROM orders o JOIN users u ON o.uid=u.id WHERE " + condition
+        "SELECT o.*,u.name,(SELECT MIN(e.stamp) FROM events e WHERE e.target=o.id "
+        "AND e.action IN ('order.ready','order.stocked')) AS produced "
+        "FROM orders o JOIN users u ON o.uid=u.id WHERE " + condition
         + " ORDER BY " + ("o.due,o.created" if role in ("warehouse", "baker") else "o.created DESC"),
         *values,
     )

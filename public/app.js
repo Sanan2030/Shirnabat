@@ -39,6 +39,7 @@ const row = (a,b)=>`<div class="row"><span>${a}</span><strong>${b}</strong></div
 function notice(text) {
   clearTimeout(timer);
   const el=$("#toast");
+  (modal.open?modal:document.body).append(el);
   el.hidden=false; el.textContent=text;
   timer=setTimeout(()=>el.hidden=true,4600);
 }
@@ -71,6 +72,7 @@ function render() {
   main.innerHTML=({menu,orders:orderPage,kitchen,stock,delivery,pos,users,report,audit})[tab]();
 }
 function dialog(title,html,form="") {
+  document.body.append($("#toast"));
   modal.innerHTML=`<div class="row"><h2 id="dialogTitle">${title}</h2>${button("close","✕","ghost")}</div>
     ${form?`<form data-form="${form}">${html}</form>`:html}`;
   if(!modal.open)modal.showModal();
@@ -213,8 +215,7 @@ let period="", dataRows=[], logQuery="";
 function report() {
   if(!period)period=state.today;
   const rows=state.orders.filter(o=>o.completed?.startsWith(period)&&o.channel!=="plan");
-  const done=new Set(state.events.filter(e=>["order.ready","order.stocked"].includes(e.action)&&e.stamp.startsWith(period)).map(e=>e.target));
-  const batches=state.orders.filter(o=>done.has(o.id));
+  const batches=state.orders.filter(o=>o.produced?.startsWith(period));
   const totals={};
   for(const o of batches)for(const [k,n] of Object.entries(o.used))totals[k]=(totals[k]||0)+n;
   const amount=rows.reduce((a,o)=>a+o.total,0);
@@ -233,3 +234,144 @@ function logRows() {
 function audit() {
   return head("Əməliyyat jurnalı")+`<input id="log" type="search" value="${esc(logQuery)}" placeholder="Son 500 qeyddə tarix, ad, əməliyyat və ya nömrə axtar"><section id="logs">${logRows()}</section>`;
 }
+
+function receipt(o) {
+  dialog("Qəbz "+short(o.id),`<p>Şirnabat · ${date(o.created)}</p>`+
+    o.items.map(i=>row(i.qty+" × "+esc(i.name),money(i.qty*i.price))).join("")+
+    row("Məbləğ",money(o.total))+row("Ödənilib",money(o.paid))+row("Status",labels[o.stage])+
+    "<p>Sınaq qəbzi · fiskal sənəd deyil.</p>"+button("print","Çap et / PDF","wide"));
+}
+const staffOpts = selected=>["cashier","baker","warehouse","courier"].map(r=>opt(r,labels[r],r===selected)).join("");
+function activeOrder(id) { return state.orders.find(o=>o.id===id); }
+function resetRequest() { const form=modal.querySelector("form"); if(form)delete form.dataset.request; }
+async function send(path,data,info) {
+  const res=await api(path,data);
+  modal.close();
+  await refresh();
+  notice(info);
+  return res;
+}
+function clickAction(a,v) {
+  const [id,act]=v.split(":");
+  switch(a) {
+    case "nav":tab=v; filter=""; render();break;
+    case "refresh":return refresh();
+    case "category":category=v;render();break;
+    case "login":auth();break;
+    case "register":auth(true);break;
+    case "profile":dialog(esc(state.me.name),`<p>${esc(state.me.email)} · ${labels[role()]}</p>`+button("logout","Çıxış et","wide"));break;
+    case "logout":cart={}; sale={};return send("logout",{},"Hesabdan çıxıldı.");
+    case "close":modal.close();break;
+    case "cart":showCart();break;
+    case "feature":dialog("Çiyələkli tort",`<div class="art berry">${pastry("berry")}</div><p>${esc(product("berry").ingredients.join(", "))}</p>`+button("addFeature","Səbətə əlavə et · "+money(product("berry").price),"wide"));break;
+    case "addFeature":modal.close();clickAction("plus","cart:berry");showCart();break;
+    case "plus":
+    case "minus": {
+      const items=id==="cart"?cart:sale;
+      const p=product(act);
+      const n=(items[act]||0)+(a==="plus"?1:-1);
+      if(a==="plus"&&n>Math.min(500,id==="cart"?p.available:p.stock))throw Error("Bu qədər məhsul yoxdur.");
+      if(n<=0)delete items[act];else items[act]=n;
+      resetRequest();
+      render();if(modal.open)showCart();break;
+    }
+    case "checkout":checkout();break;
+    case "repeat": {
+      for(const i of activeOrder(id).items)if(!product(i.id)||i.qty>product(i.id).available)throw Error("Təkrar sifariş üçün stok çatmır.");
+      cart=Object.fromEntries(activeOrder(id).items.map(i=>[i.id,i.qty]));
+      resetRequest();render();showCart();break;
+    }
+    case "step":
+      if(act==="cancel"&&!confirm("Sifariş ləğv edilsin?"))return;
+      return send("transition",{id,action:act},"Sifariş yeniləndi.");
+    case "finish":
+      dialog("Faktiki sərf",`<input type="hidden" name="id" value="${id}">`+
+        Object.entries(activeOrder(id).needs).map(([k,n])=>input(k,esc(state.ingredients[k])+" · qram","number",n,"required min=1")).join("")+
+        submit("Hazırdır"),"finish");break;
+    case "plan":
+      dialog("Gündəlik istehsal",input("due","Təhvil günü","date",state.today,"required min="+state.today)+
+        state.products.map(p=>input(p.id,esc(p.name),"number",0,"required min=0 max=500")).join("")+submit("Planı yarat"),"plan");break;
+    case "lot": {
+      const raw=Object.values(state.raw);
+      dialog("Mal qəbulu",select("ingredient","Xammal",raw.map(i=>opt(i.id,i.name)).join(""))+
+        input("code","Partiya nömrəsi")+input("supplier","Təchizatçı")+input("amount","Miqdar · q","number","","required min=1")+
+        input("minimum","Minimum · q","number",raw[0].minimum,"required min=0")+
+        input("expires","Son istifadə tarixi","date","","required min="+state.today)+submit("Qəbul et"),"lots");break;
+    }
+    case "staff":
+      dialog("Yeni işçi",input("name","Ad və soyad")+input("email","E-poçt","email")+input("phone","Telefon","tel","+994")+
+        input("password","Şifrə","password","","required minlength=10")+select("role","Rol",staffOpts())+submit("Yarat"),"staff");break;
+    case "change": {
+      const u=state.users.find(x=>x.id===id);
+      dialog(esc(u.name),`<input type="hidden" name="id" value="${id}">`+
+        select("role","Rol",u.role==="customer"?opt("customer",labels.customer):staffOpts(u.role))+
+        select("active","Hesab",opt(1,"Aktiv",u.active)+opt(0,"Bağlı",!u.active))+submit("Yadda saxla"),"accounts");break;
+    }
+    case "openShift":dialog("Növbə aç",input("opening","Başlanğıc məbləği · ₼","number",0,"required min=0 step=0.01")+submit("Aç"),"openShift");break;
+    case "closeShift":
+      if(confirm("Növbə bağlansın?")){sale={};return send("shift",{action:"close"},"Z-hesabat hazırdır.");}break;
+    case "receipt":receipt(activeOrder(id));break;
+    case "period":period=period.length===10?period.slice(0,7):$("#day").value;render();break;
+    case "print":window.print();break;
+    case "csv":csv(dataRows);break;
+  }
+}
+async function save(form) {
+  const type=form.dataset.form, d=Object.fromEntries(new FormData(form));
+  if(type==="register"||type==="login"){
+    if(type==="register")await api("register",d);
+    await api("login",{email:d.email,password:d.password});
+    modal.close();await refresh(true);
+    if(count(cart)&&role()==="customer")showCart();
+    return;
+  }
+  if(type==="finish"){
+    const {id,...usage}=d;
+    return send("transition",{id,action:"finish",actual:Object.fromEntries(Object.entries(usage).map(([k,n])=>[k,+n]))},"İstehsal tamamlandı.");
+  }
+  if(["plan","checkout","pos"].includes(type)) {
+    const items=type==="plan"?Object.fromEntries(state.products.filter(p=>+d[p.id]>0).map(p=>[p.id,+d[p.id]])):type==="pos"?sale:cart;
+    if(!count(items))throw Error("Məhsul seçin.");
+    form.dataset.request ||= crypto.randomUUID();
+    const data={...d,channel:type==="checkout"?"web":type,items,custom:d.custom==="on",request:form.dataset.request};
+    const result=await api("orders",data);
+    if(type==="checkout"){cart={};tab="orders";filter="";}
+    if(type==="pos")sale={};
+    modal.close();await refresh();
+    if(type==="pos")receipt(activeOrder(result.id));else notice(short(result.id)+" qeydə alındı.");
+    return;
+  }
+  if(type==="openShift")return send("shift",{action:"open",opening:Math.round(+d.opening*100)},"Növbə açıldı.");
+  if(type==="lots"){d.amount=+d.amount;d.minimum=+d.minimum;}
+  if(type==="accounts")d.active=d.active==="1";
+  return send(type,d,"Yadda saxlanıldı.");
+}
+async function guarded(fn) {
+  if(busy)return;
+  busy=true;revision++;
+  try{await fn();}catch(e){notice(e.message);}finally{busy=false;}
+}
+modal.addEventListener("close",()=>document.body.append($("#toast")));
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");
+  if(b)guarded(()=>clickAction(b.dataset.act,b.dataset.v));
+});
+document.addEventListener("submit",e=>{e.preventDefault();guarded(()=>save(e.target));});
+document.addEventListener("input",e=>{
+  if(e.target.id==="query"){query=e.target.value;$("#catalog").innerHTML=cards();}
+  if(e.target.id==="log"){logQuery=e.target.value;$("#logs").innerHTML=logRows();}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="filter"){filter=t.value;render();}
+  if(t.id==="day"&&t.value){period=t.value;render();}
+  if(t.name==="delivery"){$("#address").hidden=t.value!=="courier";$("#address input").required=t.value==="courier";}
+  if(t.name==="custom")t.form.elements.note.required=t.checked;
+  if(t.name==="payment"&&$("#simulate"))$("#simulate").hidden=t.value==="later";
+  if(t.name==="ingredient")t.form.elements.minimum.value=state.raw[t.value].minimum;
+});
+refresh().catch(e=>{main.innerHTML=empty(esc(e.message)+"<br>"+button("refresh","Yenidən yoxla","soft"));});
+setInterval(()=>{
+  if(!busy&&!document.hidden&&!modal.open&&["orders","kitchen","delivery"].includes(tab)&&!document.activeElement.matches("input,select,textarea"))
+    refresh().catch(()=>notice("Əlaqə kəsildi. Yenidən yoxlanacaq."));
+},15000);
