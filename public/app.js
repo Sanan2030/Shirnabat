@@ -351,7 +351,9 @@ async function guarded(fn) {
   busy=true;revision++;
   try{await fn();}catch(e){notice(e.message);}finally{busy=false;}
 }
-modal.addEventListener("close",()=>document.body.append($("#toast")));
+modal.addEventListener("close",()=>{
+  if(!modal.open){document.body.append($("#toast"));modal.replaceChildren();}
+});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");
   if(b)guarded(()=>clickAction(b.dataset.act,b.dataset.v));

@@ -55,7 +55,8 @@ async function run() {
     await click(a,"Təhvil ver");
     await a.locator(".collected").waitFor();
     await click(a,"Hesabat");
-    await a.getByText("Faktiki sərf").waitFor();
+    await a.getByRole("heading",{name:"Faktiki sərf",exact:true}).waitFor();
+    await a.getByText("Tamamlanmış sifariş",{exact:true}).waitFor();
     assert.ok(await a.evaluate(() => document.body.scrollWidth <= innerWidth));
     await c.reload();
     await click(c,"Sifarişlər");
