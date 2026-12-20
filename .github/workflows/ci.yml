@@ -1,0 +1,62 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: shirnabat_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shirnabat_test"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install and lint
+        run: |
+          pip install -r requirements-dev.txt
+          ruff check .
+          node --check public/art.js
+          node --check public/app.js
+      - name: SQLite tests and coverage
+        run: |
+          coverage run --branch --source=bakery -m unittest discover -v
+          coverage report -m
+          coverage xml
+      - uses: actions/upload-artifact@v6
+        with:
+          name: coverage
+          path: coverage.xml
+      - name: PostgreSQL integration and contention
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/shirnabat_test
+        run: python -m unittest discover -v
+      - name: Build and smoke test Compose
+        run: |
+          docker compose up --build --wait --wait-timeout 120
+          curl -fsS http://127.0.0.1:3000/health | grep postgresql
+          curl -fsS http://127.0.0.1:3000/v1/state | grep products
+      - name: Semgrep
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep semgrep scan --config p/python --severity ERROR --error --metrics=off bakery api
+      - name: Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: shirnabat:local
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          scanners: vuln
+      - name: Stop Compose
+        if: always()
+        run: docker compose down

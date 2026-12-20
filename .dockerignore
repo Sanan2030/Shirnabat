@@ -1,0 +1,8 @@
+**
+!public/
+!public/**
+!bakery/
+!bakery/**
+!requirements.txt
+**/__pycache__/
+**/*.pyc
