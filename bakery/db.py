@@ -46,7 +46,7 @@ def seed(db):
     ]:
         db.run("INSERT INTO ingredients VALUES(?,?,?,?)", code, name, "q", 1500)
         db.run(
-            "INSERT INTO lots VALUES(?,?,?,?,?,?,?,0)",
+            "INSERT INTO lots(id,ingredient,code,supplier,received,expires,amount,held) VALUES(?,?,?,?,?,?,?,0)",
             key(), code, "İLK-01", "Nümunə təchizatçı", now(), expires, 10000,
         )
     for code, name, category, size, price, recipe in [
@@ -57,12 +57,14 @@ def seed(db):
         ("cookie", "Qozlu peçenye", "Peçenye", "S", 180, dict(flour=34, butter=14, sugar=12, nuts=15)),
         ("badam", "Şəkərbura", "Milli", "S", 250, dict(flour=40, sugar=15, nuts=30, butter=15)),
     ]:
-        db.run("INSERT INTO products VALUES(?,?,?,?,?,?,?)", code, name, category, size, price, encode(recipe), 6)
+        db.run("INSERT INTO products(id,name,category,size_code,price,recipe,stock) VALUES(?,?,?,?,?,?,?)", code, name, category, size, price, encode(recipe), 6)
 
 
 def migrate(db):
     db.run("CREATE TABLE IF NOT EXISTS schema_versions(version TEXT PRIMARY KEY, applied TEXT NOT NULL)")
     for path in sorted(MIGRATIONS.glob("*.sql")):
+        if path.name == "003_studio.sql" and not db.one("SELECT id FROM users WHERE role='admin'"):
+            seed(db)
         if not db.one("SELECT version FROM schema_versions WHERE version=?", path.name):
             for sql in path.read_text(encoding="utf-8").split(";"):
                 if sql.strip():

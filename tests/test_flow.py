@@ -76,6 +76,8 @@ class Flow(unittest.TestCase):
         return result["id"]
 
     def step(self, oid, action, status=200, actor=None, **extra):
+        if action == "finish":
+            extra.setdefault("quality", "OK")
         result = call("/v1/transition", dict(id=oid, action=action, **extra), actor or self.admin)
         self.assertEqual(result[0], status, result)
 
@@ -232,3 +234,117 @@ class Flow(unittest.TestCase):
             self.assertEqual(sorted(pool.map(attempt, range(2))), [200, 409])
         self.assertEqual(self.raw("cocoa"), (95, 95, 0))
         self.assertEqual(len(self.state(self.client)["orders"]), 1)
+
+    def ops(self, action, cookie=None, expected=200, **data):
+        result = call("/v1/ops", dict(data, action=action), cookie or self.admin)
+        self.assertEqual(result[0], expected, result[1])
+        return result[1]
+
+    def test_benefits_and_review(self):
+        self.ops("favorite", self.client, id="berry")
+        self.assertEqual(self.state(self.client)["favorites"], ["berry"])
+        self.assertEqual(call("/v1/orders", basket(points=1), self.client)[0], 409)
+        oid = self.create(delivery="pickup", coupon="baki10", custom=True, note="Mavi", weight=1300, people=6)
+        self.ops("review", self.client, 403, id=oid, rating=5)
+        for act in ["approve", "request", "grant"]:
+            self.step(oid, act)
+        self.step(oid, "finish", 400, actual=self.state()["orders"][0]["needs"], quality="")
+        self.step(oid, "finish", actual=self.state()["orders"][0]["needs"])
+        self.step(oid, "pickup")
+        self.ops("review", self.client, id=oid, rating=5, comment="Əla")
+        self.ops("review", self.client, 409, id=oid, rating=5)
+        s = self.state(self.client)
+        self.assertEqual((s["me"]["points"], s["orders"][0]["total"]), (102, 3420))
+        self.assertNotIn("cost", s["orders"][0])
+        self.assertGreater(self.state()["orders"][0]["cost"], 0)
+        oid = self.create(points=100)
+        self.assertEqual(self.state(self.client)["me"]["points"], 2)
+        self.step(oid, "cancel", actor=self.client)
+        self.assertEqual(self.state(self.client)["me"]["points"], 102)
+
+    def test_catalog_suppliers_and_access(self):
+        self.ops("product", self.client, 403)
+        item = dict(name="Keks", category="Mini", size="S", price=250, recipe={"nuts": 10}, allergens="Qoz", overhead=50)
+        pid = self.ops("product", **item)["id"]
+        self.ops("product", id=pid, **dict(item, price=300))
+        self.ops("toggle", id=pid)
+        self.assertEqual(call("/v1/orders", basket(items={pid: 1}), self.client)[0], 404)
+        self.ops("supplier", name="Test", contact="A")
+        self.ops("strategy", id="FEFO")
+        data = dict(ingredient="butter", code="Short", supplier="Test", amount=400, expires=today(), minimum=10, cost=500)
+        self.assertEqual(call("/v1/lots", data, self.admin)[0], 200)
+        oid = self.create(items={"badam": 1})
+        lot = self.state()["raw"]["butter"]["lots"][-1]
+        self.assertEqual(lot["held"], 15)
+        self.ops("count", expected=409, id=lot["id"], before=400, amount=10, reason="Test")
+        self.step(oid, "cancel")
+        self.ops("count", id=lot["id"], before=400, amount=390, reason="Test")
+        self.ops("strategy", id="FIFO")
+        self.ops("snapshot", self.client, 403, id=today())
+        backup = self.ops("snapshot", id=today())
+        self.assertNotIn("password", backup["users"][0])
+        self.assertNotIn("sessions", backup)
+
+    def test_labor_and_role(self):
+        uid, baker = self.staff("baker")
+        other = self.staff("baker")[1]
+        self.ops("wage", id=uid, wage=700)
+        self.ops("in", baker)
+        self.ops("in", baker, 409)
+        self.ops("out", baker)
+        self.assertEqual(self.state(baker)["attendance"][0]["wage"], 700)
+        oid = self.create()
+        self.step(oid, "approve")
+        self.ops("assign", id=oid, priority=1, baker=uid, minutes=20)
+        self.step(oid, "request", 403, other)
+        self.step(oid, "request", actor=baker)
+        self.step(oid, "cancel")
+
+    def test_password_and_rate_limit(self):
+        for _ in range(5):
+            self.assertEqual(call("/v1/login", dict(self.person, password="wrong"))[0], 401)
+        self.assertEqual(call("/v1/login", self.person)[0], 429)
+        new = key()
+        self.ops("reset", id=self.state(self.client)["me"]["id"], password=new)
+        self.assertIsNone(self.state(self.client)["me"])
+        session = call("/v1/login", dict(self.person, password=new))[2]
+        self.ops("password", session, old=new, password=key())
+        self.assertIsNone(self.state(session)["me"])
+
+    def test_z_hundred_contenders(self):
+        import threading
+        import time
+        from collections import Counter
+        from unittest.mock import patch
+        import io
+        # Give the test its own ingredient and product, leaving unrelated orders intact.
+        with transaction() as db:
+            db.run("INSERT INTO ingredients VALUES('stress','Stress','q',0)")
+            db.run("INSERT INTO lots(id,ingredient,code,supplier,received,expires,amount) VALUES(?,?,?,?,?,?,?)",
+                   key(), "stress", "100", "Test", today(), today(), 10)
+            db.run("INSERT INTO products(id,name,category,size_code,price,recipe,stock) VALUES(?,?,?,?,?,?,?)",
+                   "stress", "S", "S", "S", 1, '{"stress":1}', 0)
+        gate = threading.Barrier(100, timeout=30)
+        workers = threading.Semaphore(12)
+
+        def attempt(_):
+            raw = json.dumps(basket(items={"stress": 1})).encode()
+            env = dict(REQUEST_METHOD="POST", PATH_INFO="/v1/orders", HTTP_COOKIE=self.client,
+                       CONTENT_LENGTH=str(len(raw)), CONTENT_TYPE="application/json")
+            env["wsgi.input"] = io.BytesIO(raw)
+            status = []
+            gate.wait()
+            with workers:
+                result = app(env, lambda s, h: status.append(int(s[:3])))
+            return status[0], json.loads(result[0]).get("id")
+
+        start = time.monotonic()
+        with ThreadPoolExecutor(max_workers=100) as pool, patch("builtins.print"):
+            results = list(pool.map(attempt, range(100)))
+        counts = Counter(status for status, oid in results)
+        self.assertEqual(counts, {200: 10, 409: 90})
+        self.assertEqual(len({oid for status, oid in results if status == 200}), 10)
+        self.assertEqual(self.raw("stress"), (10, 10, 0))
+        print(f"Contention: 100 clients / 12 slots / {counts[200]} accepted / {counts[409]} rejected / "
+              f"0 free / 0 duplicate IDs / {time.monotonic()-start:.3f}s")
+

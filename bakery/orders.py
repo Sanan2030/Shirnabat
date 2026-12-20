@@ -2,7 +2,7 @@
 import json
 from collections import Counter
 
-from . import inventory
+from . import inventory, studio
 from .accounts import phone
 from .common import allow, audit, encode, field, key, now, number, require, today, valid_date
 
@@ -33,9 +33,9 @@ def price_cart(db, lines, custom, pos):
     for code, value in lines.items():
         qty = number(value, 1, 500)
         p = db.one("SELECT * FROM products WHERE id=?", code)
-        require(p, "Məhsul tapılmadı.", 404)
+        require(p and p["active"], "Məhsul tapılmadı.", 404)
         sizes[p["size_code"]] += qty
-        items.append({"id": code, "name": p["name"], "qty": qty, "price": p["price"]})
+        items.append({"id": code, "name": p["name"], "qty": qty, "price": p["price"], "overhead": p["overhead"]})
         total += qty * p["price"]
         if pos:
             require(qty <= p["stock"], p["name"] + " üçün hazır məhsul çatmır.", 409)
@@ -90,6 +90,27 @@ def place(db, user, data):
     items, total, needs = price_cart(db, data.get("items"), custom, channel == "pos")
     if channel == "plan":
         total = 0
+    coupon, discount, points, cost, photo = "", 0, 0, 0, ""
+    if channel == "web":
+        if custom:
+            photo = studio.photo(data)
+            if data.get("weight") or data.get("people"):
+                grams = number(data.get("weight"), 100, 50000)
+                persons = number(data.get("people"), 1, 500)
+                note += f" · {grams} q / {persons} nəfər (arzu)"
+        coupon = field(data, "coupon", 20, True).upper()
+        if coupon:
+            rule = db.one("SELECT percent FROM coupons WHERE code=? AND active=1", coupon)
+            require(rule, "Kupon etibarsızdır.", 409)
+            discount = (total * rule["percent"] + 50) // 100
+        points = number(data.get("points", 0), 0)
+        balance = db.one("SELECT points FROM users WHERE id=?", user["id"])["points"]
+        require(points <= min(balance, total-discount), "Bonus balansı və məbləği yoxlayın.", 409)
+        db.run("UPDATE users SET points=points-? WHERE id=?", points, user["id"])
+        total -= discount + points
+    if channel == "pos":
+        costs = {p["id"]: p["cost"] for p in inventory.catalog(db, inventory.stock(db), True)}
+        cost = sum(costs[i["id"]]*i["qty"] for i in items)
     allocation = inventory.reserve(db, needs, due)
     if payment in ("card", "half"):
         require(data.get("simulate") in ("ok", "fail"), "Demo ödəniş nəticəsini seçin.")
@@ -104,6 +125,10 @@ def place(db, user, data):
         "{}", now(), due, delivery, address, tel, note, total, paid, payment, shift,
         "none", now() if channel == "pos" else None,
     )
+    db.run("UPDATE orders SET coupon=?,discount=?,redeemed=?,cost=?,started=? WHERE id=?", coupon, discount,
+           points, cost, now() if channel == "plan" else None, oid)
+    if photo:
+        db.run("INSERT INTO designs VALUES(?,?)", oid, photo)
     audit(db, user, "order." + stage, oid, f"{channel} · {paid} qəpik")
     return {"id": oid}
 
@@ -123,6 +148,7 @@ def transition(db, user, data):
         else:
             allow(user)
         require(stage in ("pending", "preparing", "claimed", "road"), "Bu mərhələdə ləğv etmək olmur.", 409)
+        db.run("UPDATE users SET points=points+? WHERE id=?", row["redeemed"], row["uid"])
         inventory.release(db, json.loads(row["allocation"]))
         db.run("UPDATE orders SET stage='cancelled',allocation='{}',paid=0 WHERE id=?", oid)
         audit(db, user, "order.cancelled", oid, f"Demo geri ödəniş · {row['paid']} qəpik")
@@ -133,6 +159,10 @@ def transition(db, user, data):
     require(stage == before, "Mərhələ artıq dəyişib və ya keçid qadağandır.", 409)
     material = row["material"]
     detail = ""
+    if action == "approve":
+        db.run("UPDATE orders SET started=? WHERE id=?", now(), oid)
+    if action in ("request", "finish") and row["baker"] and user["role"] != "admin":
+        require(row["baker"] == user["id"], "İş digər aşpaza təyin edilib.", 403)
     if action == "request":
         require(material in ("none", "rejected"), "Sorğu artıq göndərilib.", 409)
         material = "requested"
@@ -142,7 +172,15 @@ def transition(db, user, data):
     if action == "finish":
         require(material == "approved", "Anbarın təsdiqi lazımdır.", 409)
         actual = data.get("actual")
-        detail = encode(inventory.consume(db, json.loads(row["allocation"]), json.loads(row["needs"]), actual))
+        used = inventory.consume(db, json.loads(row["allocation"]), json.loads(row["needs"]), actual)
+        quality = field(data, "quality", 180)
+        detail = encode(used)
+        material_cost = 0
+        for lid, qty in used.items():
+            material_cost += db.one("SELECT cost FROM lots WHERE id=?", lid)["cost"] * qty
+            studio.move(db, user, lid, -qty, oid)
+        cost = (material_cost + 500) // 1000 + sum(i.get("overhead", 0)*i["qty"] for i in json.loads(row["items"]))
+        db.run("UPDATE orders SET cost=?,quality=?,baker=? WHERE id=?", cost, quality, user["id"], oid)
         db.run("UPDATE orders SET allocation='{}',used=? WHERE id=?", encode(actual), oid)
         if row["channel"] == "plan":
             for line in json.loads(row["items"]):
@@ -156,6 +194,8 @@ def transition(db, user, data):
     if action == "pickup":
         require(row["delivery"] == "pickup", "Sifariş kuryer üçündür.", 409)
     if after in ("delivered", "collected", "stocked"):
+        if row["channel"] == "web":
+            db.run("UPDATE users SET points=points+? WHERE id=?", row["total"]*3//100, row["uid"])
         db.run("UPDATE orders SET paid=total,completed=? WHERE id=?", now(), oid)
     db.run("UPDATE orders SET stage=?,material=? WHERE id=?", after, material, oid)
     audit(db, user, "order." + (action if before == after else after), oid, detail)

@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const main = $("#main"), modal = $("#modal"), header = $("#top");
 const labels = {
-  menu:"Menyu", orders:"Sifarişlər", kitchen:"İstehsal", stock:"Anbar", delivery:"Çatdırılma",
+  library:"Məhsullar", team:"Heyət", menu:"Menyu", orders:"Sifarişlər", kitchen:"İstehsal", stock:"Anbar", delivery:"Çatdırılma",
   pos:"Kassa", users:"Hesablar", report:"Hesabat", audit:"Jurnal",
   admin:"Administrator", baker:"Aşpaz", customer:"Müştəri", courier:"Kuryer", warehouse:"Anbardar", cashier:"Kassir",
   pending:"Gözləyir", preparing:"Hazırlanır", ready:"Hazırdır", claimed:"Kuryer götürdü", road:"Yoldadır",
@@ -14,7 +14,7 @@ const labels = {
 const pages = {
   guest:["menu"], customer:["menu","orders"], baker:["kitchen"], warehouse:["stock"],
   courier:["delivery"], cashier:["pos","orders"],
-  admin:["orders","kitchen","stock","delivery","pos","users","report","audit"]
+  admin:["orders","kitchen","stock","delivery","pos","library","team","users","report","audit"]
 };
 let state, tab, query="", category="Hamısı", filter="", cart={}, sale={}, timer, busy=false, revision=0;
 const esc = v => String(v??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -59,6 +59,7 @@ async function refresh(reset=false) {
     tab=null; sale={}; filter=""; category="Hamısı"; query="";
   }
   state=next;
+  for(const basket of [cart,sale])for(const id in basket)if(!state.products?.some(p=>p.id===id&&p.active))delete basket[id];
   if(!pages[role()].includes(tab)) tab=pages[role()][0];
   render();
 }
@@ -67,9 +68,10 @@ function render() {
   const nav=pages[r].map(k=>button("nav",labels[k],tab===k?"nav active":"nav",k)).join("");
   header.innerHTML=`<a class="brand" href="/"><img width="40" height="40" src="/mark.svg" alt="">Şirnabat</a>
     <nav>${nav}</nav><div class="actions">
+    ${preferences()}
     ${state.me?button("profile",esc(state.me.name.split(" ")[0]),"ghost"):button("login","Daxil ol","ghost")}
     ${["customer","guest"].includes(r)?button("cart",`Səbət <b>${count(cart)}</b>`):button("refresh","Yenilə","soft")}</div>`;
-  main.innerHTML=({menu,orders:orderPage,kitchen,stock,delivery,pos,users,report,audit})[tab]();
+  main.innerHTML=({menu,orders:orderPage,kitchen,stock,delivery,pos,users,report,audit,library,team})[tab]();
 }
 function dialog(title,html,form="") {
   document.body.append($("#toast"));
@@ -88,11 +90,11 @@ function auth(register=false) {
     button(register?"login":"register",register?"Hesabım var":"Yeni müştəri hesabı yarat","ghost"),register?"register":"login");
 }
 function menu() {
-  const groups=["Hamısı",...new Set(state.products.map(p=>p.category))];
+  const groups=["Hamısı",...(state.me?["Sevimlilər"]:[]),...new Set(state.products.map(p=>p.category))];
   return `<section class="hero"><div><div class="eyebrow">BAKI &nbsp; / &nbsp; ŞİRNİYYAT EVİ</div>
     <h1>Şirin anların<br><i>öz dadı var.</i></h1>
-    <p>Seçimini et, təhvil gününü özün müəyyənləşdir.</p>${button("feature","Çiyələkli torta bax &nbsp; ↗","light")}</div>
-    <div class="heroart">${pastry("berry")}</div></section>
+    <p>Seçimini et, təhvil gününü özün müəyyənləşdir.</p>${product("berry")?button("feature",esc(product("berry").name)+" &nbsp; ↗","light"):""}</div>
+    <div class="heroart">${picture(product("berry")||state.products[0])}</div></section>
     <div class="toolbar"><div class="actions">${groups.map(g=>button("category",esc(g),category===g?"":"ghost",g)).join("")}</div>
     <input type="search" id="query" placeholder="Şirniyyat axtar…" aria-label="Axtarış" value="${esc(query)}"></div>
     <div id="catalog">${cards()}</div>`;
@@ -101,11 +103,11 @@ function stepper(id,n,mode="cart") {
   return `<div class="step">${button("minus","−","mini",mode+":"+id)}<b>${n}</b>${button("plus","+","mini",mode+":"+id)}</div>`;
 }
 function cards() {
-  const products=state.products.filter(p=>(category==="Hamısı"||p.category===category)&&az(p.name+" "+p.ingredients.join(" ")).includes(az(query.trim())));
+  const products=state.products.filter(p=>(category==="Hamısı"||p.category===category||(category==="Sevimlilər"&&state.favorites.includes(p.id)))&&az(p.name+" "+p.ingredients.join(" ")).includes(az(query.trim())));
   if(!products.length)return empty("Bu axtarışa uyğun məhsul tapılmadı.");
-  return grid(products.map(p=>`<article class="product"><div class="art ${p.id}">${pastry(p.id)}</div>
+  return grid(products.map(p=>`<article class="product"><div class="art ${p.id}">${picture(p)}${state.me?button("favorite",state.favorites.includes(p.id)?"♥":"♡","heart",p.id):""}</div>
     <div class="pad"><small>${esc(p.category)} · ${p.size_code==="L"?"böyük":"kiçik"}</small><h2>${esc(p.name)}</h2>
-    <p>${esc(p.ingredients.join(", "))}</p><div class="row"><strong>${money(p.price)}</strong>
+    <p>${esc(p.ingredients.join(", "))}</p><small>Allergenlər · ${esc(p.allergens)}</small><div class="row"><strong>${money(p.price)}</strong>
     ${cart[p.id]?stepper(p.id,cart[p.id]):p.available?button("plus","+ Səbətə","soft","cart:"+p.id):"<small>Bitib</small>"}</div></div></article>`).join(""));
 }
 function cartRows(items,mode) {
@@ -122,7 +124,7 @@ function checkout() {
     <label class="check"><input type="checkbox" name="custom">Xüsusi sifariş</label>
     <small>Ən çox 10 böyük və 200 kiçik məhsul. Xüsusi sifariş üçün istəklərinizi yazın.</small>
     <label>Qeyd və dizayn istəyi<textarea name="note" maxlength="400" rows="2"></textarea></label>`+
-    select("payment","Ödəniş",opt("later","Təhvil zamanı")+opt("half","50% beh · "+money(Math.round(total(cart)/2)))+opt("card","Tam ödəniş · kart"))+
+    customization()+select("payment","Ödəniş",opt("later","Təhvil zamanı")+opt("half","50% beh")+opt("card","Tam ödəniş · kart"))+
     `<div id="simulate" hidden>${select("simulate","Kart simulyasiyası",opt("ok","Uğurlu")+opt("fail","Uğursuz"))}</div>
     <small>Demo rejimi. Real pul tutulmur.</small>`+submit("Sifarişi təsdiqlə"),"checkout");
 }
@@ -160,7 +162,7 @@ function orderCard(o) {
     ${o.name?`<p>${esc(o.name)} ${esc(o.phone)}<br>${esc(o.address)}</p>`:""}
     ${o.note?`<p class="note">${esc(o.note)}</p>`:""}${extra}
     ${amount?row(money(o.total)+" · "+labels[o.payment],o.stage==="cancelled"?"Ləğv edilib":"Qalıq "+money(o.total-o.paid)):""}
-    <div class="actions">${actions}</div></article>`;
+    ${orderPlus(o)}<div class="actions">${actions}</div></article>`;
 }
 function list(rows) {
   return rows.length?grid(rows.map(orderCard).join("")):empty("Bu bölmədə hələ sifariş yoxdur.");
@@ -180,23 +182,23 @@ function delivery() {
 function kitchen() {
   const orders=state.orders.filter(o=>o.stage==="preparing").sort((a,b)=>a.due.localeCompare(b.due)||a.created.localeCompare(b.created));
   return head("İstehsal",role()==="admin"?button("plan","+ Gündəlik plan"):"")+
-    "<p>İşlər təhvil tarixinə görə sıralanıb.</p>"+list(orders);
+    board(orders);
 }
 function stock() {
   const pending=state.orders.filter(o=>o.stage==="preparing"&&o.material==="requested");
   return head("Xammal anbarı",button("lot","+ Partiya qəbul et"))+
-    (pending.length?"<h2>Gözləyən sorğular</h2>"+list(pending):"")+
+    pantry()+ (pending.length?"<h2>Gözləyən sorğular</h2>"+list(pending):"")+
     `<h2>Partiyalar və qalıqlar</h2>${grid(Object.values(state.raw).map(i=>`<article class="panel">
       <div class="row"><h3>${esc(i.name)}</h3>${i.free<=i.minimum?'<span class="tag cancelled">Az qalıb</span>':""}</div>
       ${row("Sərbəst",i.free+" q")}${row("Rezerv",i.reserved+" q")}${row("Minimum",i.minimum+" q")}
-      <details><summary>Partiyalar · ${i.lots.length}</summary>${i.lots.map(l=>`<p>${esc(l.code)} · ${esc(l.supplier)}<br>Qəbul ${date(l.received)}<br>Son tarix ${date(l.expires)} · ${l.amount} q ${l.expired?"· Vaxtı keçib":""}</p>`).join("")}</details>
+      <details><summary>Partiyalar · ${i.lots.length}</summary>${i.lots.map(l=>`<p>${esc(l.code)} · ${esc(l.supplier)}<br>Qəbul ${date(l.received)}<br>Son tarix ${date(l.expires)} · ${l.amount} q ${l.expired?"· Vaxtı keçib":""} · ${money(l.cost)}/kq</p>${button("count","Sayım","soft",l.id)}`).join("")}</details>
     </article>`).join(""))}`;
 }
 function pos() {
   const open=state.shifts.find(s=>!s.closed);
   return head("Satış kassası",open?button("closeShift","Növbəni bağla","soft"):button("openShift","Növbə aç"))+
     (open?`<div class="split"><section class="panel"><h2>Hazır məhsullar</h2>
-    ${state.products.map(p=>row(esc(p.name)+" · "+p.stock+" əd.",sale[p.id]?stepper(p.id,sale[p.id],"sale"):button("plus","+ "+money(p.price),"soft","sale:"+p.id))).join("")}</section>
+    ${state.products.filter(p=>p.active).map(p=>row(esc(p.name)+" · "+p.stock+" əd.",sale[p.id]?stepper(p.id,sale[p.id],"sale"):button("plus","+ "+money(p.price),"soft","sale:"+p.id))).join("")}</section>
     <form class="panel" data-form="pos"><h2>Satış</h2>${cartRows(sale,"sale")}${select("payment","Ödəniş",opt("cash","Nağd")+opt("terminal","Terminal"))}${submit("Satışı tamamla")}</form></div>`:empty("Satışa başlamaq üçün növbə açın."))+
     "<h2>Son növbələr · Z-hesabat</h2>"+grid(state.shifts.map(s=>`<article class="panel"><small>${date(s.opened)} · ${s.closed?"Bağlı":"Aktiv"}</small>${row("Satış sayı",s.sales)}${row("Başlanğıc",money(s.opening))}${row("Nağd",money(s.cash))}${row("Terminal",money(s.terminal))}${row("Kassa qalığı",money(s.opening+s.cash))}</article>`).join(""));
 }
@@ -211,20 +213,21 @@ function csv(rows) {
   link.href=URL.createObjectURL(blob);link.download="Shirnabat-"+state.today+".csv";link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
-let period="", dataRows=[], logQuery="";
+let weekly=false, period="", dataRows=[], logQuery="";
 function report() {
   if(!period)period=state.today;
-  const rows=state.orders.filter(o=>o.completed?.startsWith(period)&&o.channel!=="plan");
-  const batches=state.orders.filter(o=>o.produced?.startsWith(period));
+  const matchDate=v=>v&&(weekly?v.slice(0,10)>=dayOffset(period,-6)&&v.slice(0,10)<=period:v.startsWith(period));
+  const rows=state.orders.filter(o=>matchDate(o.completed)&&o.channel!=="plan");
+  const batches=state.orders.filter(o=>matchDate(o.produced));
   const totals={};
   for(const o of batches)for(const [k,n] of Object.entries(o.used))totals[k]=(totals[k]||0)+n;
   const amount=rows.reduce((a,o)=>a+o.total,0);
   const volume=batches.reduce((a,o)=>a+o.items.reduce((s,i)=>s+i.qty,0),0);
   dataRows=[["Dövr","Satış sayı","Satış (qəpik)","İstehsal (ədəd)"],[period,rows.length,amount,volume],["Xammal","Sərf (q)"],
     ...Object.entries(totals).map(([k,n])=>[state.ingredients[k],n]),["Sifariş","Məhsul","Məbləğ (qəpik)"],...rows.map(o=>[o.id,itemText(o),o.total])];
-  return head("Hesabat",`<div class="actions">${button("csv","CSV endir")}${button("print","PDF / Çap","soft")}</div>`)+
-    `<div class="toolbar"><input type="date" id="day" value="${period.length===10?period:period+'-01'}" aria-label="Hesabat günü">${button("period",period.length===10?"Ayı göstər":"Günü göstər","ghost")}</div>`+
-    `<h2>${esc(period)}</h2>`+grid([["Satış",money(amount)],["Tamamlanmış sifariş",rows.length],["İstehsal",volume+" əd."]].map(([a,b])=>`<div class="panel"><small>${a}</small><h2>${b}</h2></div>`).join(""))+
+  return head("Hesabat",`<div class="actions">${button("excel","Excel")}${button("csv","CSV endir")}${button("print","PDF / Çap","soft")}</div>`)+
+    `<div class="toolbar"><input type="date" id="day" value="${period.length===10?period:period+'-01'}" aria-label="Hesabat günü">${button("week","7 gün",weekly?"":"ghost")}${button("period",period.length===10?"Ayı göstər":"Günü göstər","ghost")}</div>`+
+    analytics(rows,batches,amount,matchDate)+`<h2>${weekly?dayOffset(period,-6)+" — ":""}${esc(period)}</h2>`+grid([["Satış",money(amount)],["Tamamlanmış sifariş",rows.length],["İstehsal",volume+" əd."]].map(([a,b])=>`<div class="panel"><small>${a}</small><h2>${b}</h2></div>`).join(""))+
     `<h2>Faktiki sərf</h2><div class="panel">${recipe(totals)||"Sərf qeydə alınmayıb."}</div><h2>Satışlar</h2>`+list(rows);
 }
 function logRows() {
@@ -232,14 +235,15 @@ function logRows() {
     `<div class="event"><small>${date(e.stamp)}</small><b>${esc(e.name)}</b><span>${esc(e.action)}</span><span>${esc(e.target)} ${esc(e.detail)}</span></div>`).join("")||empty("Qeyd tapılmadı.");
 }
 function audit() {
-  return head("Əməliyyat jurnalı")+`<input id="log" type="search" value="${esc(logQuery)}" placeholder="Son 500 qeyddə tarix, ad, əməliyyat və ya nömrə axtar"><section id="logs">${logRows()}</section>`;
+  return head("Əməliyyat jurnalı",button("backups","Ehtiyat nüsxələri","soft"))+`<input id="log" type="search" value="${esc(logQuery)}" placeholder="Son 500 qeyddə tarix, ad, əməliyyat və ya nömrə axtar"><section id="logs">${logRows()}</section>`;
 }
 
 function receipt(o) {
   dialog("Qəbz "+short(o.id),`<p>Şirnabat · ${date(o.created)}</p>`+
     o.items.map(i=>row(i.qty+" × "+esc(i.name),money(i.qty*i.price))).join("")+
-    row("Məbləğ",money(o.total))+row("Ödənilib",money(o.paid))+row("Status",labels[o.stage])+
+    row("Endirim",money((o.redeemed||0)+(o.discount||0)))+`<canvas width="200" height="200" id="qr"></canvas>`+row("Məbləğ",money(o.total))+row("Ödənilib",money(o.paid))+row("Status",labels[o.stage])+
     "<p>Sınaq qəbzi · fiskal sənəd deyil.</p>"+button("print","Çap et / PDF","wide"));
+  drawQR(o.id).catch(e=>notice(e.message));
 }
 const staffOpts = selected=>["cashier","baker","warehouse","courier"].map(r=>opt(r,labels[r],r===selected)).join("");
 function activeOrder(id) { return state.orders.find(o=>o.id===id); }
@@ -259,11 +263,11 @@ function clickAction(a,v) {
     case "category":category=v;render();break;
     case "login":auth();break;
     case "register":auth(true);break;
-    case "profile":dialog(esc(state.me.name),`<p>${esc(state.me.email)} · ${labels[role()]}</p>`+button("logout","Çıxış et","wide"));break;
+    case "profile":dialog(esc(state.me.name),`<p>${esc(state.me.email)} · ${labels[role()]}</p>`+myAccount()+button("logout","Çıxış et","wide"));break;
     case "logout":cart={}; sale={};return send("logout",{},"Hesabdan çıxıldı.");
     case "close":modal.close();break;
     case "cart":showCart();break;
-    case "feature":dialog("Çiyələkli tort",`<div class="art berry">${pastry("berry")}</div><p>${esc(product("berry").ingredients.join(", "))}</p>`+button("addFeature","Səbətə əlavə et · "+money(product("berry").price),"wide"));break;
+    case "feature":dialog(esc(product("berry").name),`<div class="art berry">${picture(product("berry")||state.products[0])}</div><p>${esc(product("berry").ingredients.join(", "))}</p>`+button("addFeature","Səbətə əlavə et · "+money(product("berry").price),"wide"));break;
     case "addFeature":modal.close();clickAction("plus","cart:berry");showCart();break;
     case "plus":
     case "minus": {
@@ -287,14 +291,14 @@ function clickAction(a,v) {
     case "finish":
       dialog("Faktiki sərf",`<input type="hidden" name="id" value="${id}">`+
         Object.entries(activeOrder(id).needs).map(([k,n])=>input(k,esc(state.ingredients[k])+" · qram","number",n,"required min=1")).join("")+
-        submit("Hazırdır"),"finish");break;
+        input("quality","Keyfiyyət yoxlaması","text","","required maxlength=180")+submit("Hazırdır"),"finish");break;
     case "plan":
       dialog("Gündəlik istehsal",input("due","Təhvil günü","date",state.today,"required min="+state.today)+
-        state.products.map(p=>input(p.id,esc(p.name),"number",0,"required min=0 max=500")).join("")+submit("Planı yarat"),"plan");break;
+        state.products.filter(p=>p.active).map(p=>input(p.id,esc(p.name),"number",0,"required min=0 max=500")).join("")+submit("Planı yarat"),"plan");break;
     case "lot": {
       const raw=Object.values(state.raw);
       dialog("Mal qəbulu",select("ingredient","Xammal",raw.map(i=>opt(i.id,i.name)).join(""))+
-        input("code","Partiya nömrəsi")+input("supplier","Təchizatçı")+input("amount","Miqdar · q","number","","required min=1")+
+        input("code","Partiya nömrəsi")+input("supplier","Təchizatçı","text","","required list=vendors")+`<datalist id="vendors">${state.suppliers.map(x=>opt(x.name,x.name)).join("")}</datalist>`+input("cost","Alış · ₼/kq","number","","required min=0.01 step=0.01")+input("amount","Miqdar · q","number","","required min=1")+
         input("minimum","Minimum · q","number",raw[0].minimum,"required min=0")+
         input("expires","Son istifadə tarixi","date","","required min="+state.today)+submit("Qəbul et"),"lots");break;
     }
@@ -305,15 +309,16 @@ function clickAction(a,v) {
       const u=state.users.find(x=>x.id===id);
       dialog(esc(u.name),`<input type="hidden" name="id" value="${id}">`+
         select("role","Rol",u.role==="customer"?opt("customer",labels.customer):staffOpts(u.role))+
-        select("active","Hesab",opt(1,"Aktiv",u.active)+opt(0,"Bağlı",!u.active))+submit("Yadda saxla"),"accounts");break;
+        select("active","Hesab",opt(1,"Aktiv",u.active)+opt(0,"Bağlı",!u.active))+submit("Yadda saxla")+button("reset","Şifrəni yenilə","soft",id),"accounts");break;
     }
     case "openShift":dialog("Növbə aç",input("opening","Başlanğıc məbləği · ₼","number",0,"required min=0 step=0.01")+submit("Aç"),"openShift");break;
     case "closeShift":
       if(confirm("Növbə bağlansın?")){sale={};return send("shift",{action:"close"},"Z-hesabat hazırdır.");}break;
     case "receipt":receipt(activeOrder(id));break;
-    case "period":period=period.length===10?period.slice(0,7):$("#day").value;render();break;
+    case "period":weekly=false;period=period.length===10?period.slice(0,7):$("#day").value;render();break;
     case "print":window.print();break;
     case "csv":csv(dataRows);break;
+    default:return studioClick(a,v);
   }
 }
 async function save(form) {
@@ -326,14 +331,19 @@ async function save(form) {
     return;
   }
   if(type==="finish"){
-    const {id,...usage}=d;
-    return send("transition",{id,action:"finish",actual:Object.fromEntries(Object.entries(usage).map(([k,n])=>[k,+n]))},"İstehsal tamamlandı.");
+    const {id,quality,...usage}=d;
+    return send("transition",{id,action:"finish",quality,actual:Object.fromEntries(Object.entries(usage).map(([k,n])=>[k,+n]))},"İstehsal tamamlandı.");
   }
   if(["plan","checkout","pos"].includes(type)) {
     const items=type==="plan"?Object.fromEntries(state.products.filter(p=>+d[p.id]>0).map(p=>[p.id,+d[p.id]])):type==="pos"?sale:cart;
     if(!count(items))throw Error("Məhsul seçin.");
     form.dataset.request ||= crypto.randomUUID();
     const data={...d,channel:type==="checkout"?"web":type,items,custom:d.custom==="on",request:form.dataset.request};
+    if(type==="checkout"){
+      data.points=+d.points;
+      if(data.custom){data.weight=+d.weight;data.people=+d.people;data.photo=await upload(form);}
+      delete data.picture;
+    }
     const result=await api("orders",data);
     if(type==="checkout"){cart={};tab="orders";filter="";}
     if(type==="pos")sale={};
@@ -342,7 +352,8 @@ async function save(form) {
     return;
   }
   if(type==="openShift")return send("shift",{action:"open",opening:Math.round(+d.opening*100)},"Növbə açıldı.");
-  if(type==="lots"){d.amount=+d.amount;d.minimum=+d.minimum;}
+  if(type.startsWith("op-"))return studioSave(type.slice(3),d,form);
+  if(type==="lots"){d.cost=Math.round(+d.cost*100);d.amount=+d.amount;d.minimum=+d.minimum;}
   if(type==="accounts")d.active=d.active==="1";
   return send(type,d,"Yadda saxlanıldı.");
 }
@@ -360,15 +371,16 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("submit",e=>{e.preventDefault();guarded(()=>save(e.target));});
 document.addEventListener("input",e=>{
+  if(["coupon","points"].includes(e.target.name)&&$("#net"))reprice(e.target.form);
   if(e.target.id==="query"){query=e.target.value;$("#catalog").innerHTML=cards();}
   if(e.target.id==="log"){logQuery=e.target.value;$("#logs").innerHTML=logRows();}
 });
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="filter"){filter=t.value;render();}
-  if(t.id==="day"&&t.value){period=t.value;render();}
+  if(t.id==="day"&&t.value){weekly=false;period=t.value;render();}
   if(t.name==="delivery"){$("#address").hidden=t.value!=="courier";$("#address input").required=t.value==="courier";}
-  if(t.name==="custom")t.form.elements.note.required=t.checked;
+  if(t.name==="custom"){t.form.elements.note.required=t.checked;$("#tailor").hidden=!t.checked;}
   if(t.name==="payment"&&$("#simulate"))$("#simulate").hidden=t.value==="later";
   if(t.name==="ingredient")t.form.elements.minimum.value=state.raw[t.value].minimum;
 });

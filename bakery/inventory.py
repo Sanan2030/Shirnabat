@@ -1,6 +1,7 @@
 """Lotların qəbulu, FIFO rezervi, faktiki sərf və buraxılma."""
 import json
 
+from .studio import move
 from .common import allow, audit, field, key, now, number, require, today, valid_date
 
 
@@ -10,6 +11,7 @@ def stock(db):
         item = raw[lot["ingredient"]]
         lot["expired"] = lot["expires"] < today()
         item["lots"].append(lot)
+        item["cost"] = lot["cost"]
         item["reserved"] += lot["held"]
         item["quantity"] += lot["amount"]
         if not lot["expired"]:
@@ -23,11 +25,14 @@ def catalog(db, raw, internal=False):
         recipe = json.loads(product.pop("recipe"))
         product["ingredients"] = [raw[k]["name"] for k in recipe]
         product["available"] = min(raw[k]["free"] // q for k, q in recipe.items())
+        if not internal:
+            product.pop("overhead")
         if internal:
+            product["cost"] = product["overhead"] + (sum(raw[k].get("cost", 0)*q for k, q in recipe.items())+500)//1000
             product["recipe"] = recipe
         else:
             del product["stock"]
-    return rows
+    return [p for p in rows if internal or p["active"]]
 
 
 def receive(db, user, data):
@@ -39,17 +44,23 @@ def receive(db, user, data):
     expires = valid_date(data.get("expires"))
     require(db.one("SELECT id FROM ingredients WHERE id=?", item), "Xammal tapılmadı.")
     require(not db.one("SELECT id FROM lots WHERE ingredient=? AND code=?", item, code), "Bu partiya artıq var.", 409)
-    db.run("INSERT INTO lots VALUES(?,?,?,?,?,?,?,0)", key(), item, code, supplier, now(), expires, qty)
+    lid = key()
+    db.run("INSERT INTO lots(id,ingredient,code,supplier,received,expires,amount,held,cost) VALUES(?,?,?,?,?,?,?,0,?)",
+           lid, item, code, supplier, now(), expires, qty, number(data.get("cost", 0), 0))
+    db.run("INSERT INTO suppliers VALUES(?, '','') ON CONFLICT(name) DO NOTHING", supplier)
+    move(db, user, lid, qty, "Qəbul")
     db.run("UPDATE ingredients SET minimum=? WHERE id=?", number(data.get("minimum"), 0), item)
     audit(db, user, "stock.in", item, f"{code} · +{qty} q")
 
 
 def reserve(db, needs, due):
+    fefo = db.one("SELECT value FROM settings WHERE id='strategy'")["value"] == "FEFO"
     result = {}
     for item, required in needs.items():
         left = required
         lots = db.all(
-            "SELECT * FROM lots WHERE ingredient=? AND expires>=? AND amount>held ORDER BY received,id",
+            "SELECT * FROM lots WHERE ingredient=? AND expires>=? AND amount>held ORDER BY " +
+            ("expires,received,id" if fefo else "received,id"),
             item, max(today(), due),
         )
         for lot in lots:

@@ -10,12 +10,13 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from . import accounts, inventory, orders, views
+from . import accounts, inventory, orders, studio, views
 from .common import Fault, allow, encode, key, require
 from .db import transaction
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
 COMMANDS = {
+    "ops": studio.operate,
     "staff": lambda db, user, data: accounts.create(db, data, user),
     "accounts": accounts.change,
     "lots": inventory.receive,
@@ -38,7 +39,7 @@ def read_body(env):
     require(env.get("CONTENT_TYPE", "").split(";")[0].strip() == "application/json", "JSON tələb olunur.", 415)
     require(env.get("HTTP_SEC_FETCH_SITE") != "cross-site", "Kənar sorğu rədd edildi.", 403)
     length = env.get("CONTENT_LENGTH")
-    require(length and length.isdigit() and int(length) <= 32000, "Sorğunun həcmini yoxlayın.", 413)
+    require(length and length.isdigit() and int(length) <= 480000, "Sorğunun həcmini yoxlayın.", 413)
     try:
         value = json.loads(env["wsgi.input"].read(int(length)).decode("utf-8"))
     except (ValueError, RecursionError):
@@ -49,8 +50,8 @@ def read_body(env):
 
 def api(env, path, headers):
     method = env["REQUEST_METHOD"]
-    require(path in {"health", "state", "register", "login", "logout", *COMMANDS}, "Ünvan tapılmadı.", 404)
-    write = path not in ("health", "state")
+    require(path in {"health", "state", "qr", "design", "register", "login", "logout", *COMMANDS}, "Ünvan tapılmadı.", 404)
+    write = path not in ("health", "state", "qr", "design")
     require(method == ("POST" if write else "GET"), "HTTP metodu yanlışdır.", 405)
     data = read_body(env) if write else {}
     cookie = SimpleCookie()
@@ -63,8 +64,12 @@ def api(env, path, headers):
         if path == "register":
             return accounts.create(db, data)
         if path in ("login", "logout"):
-            db.run("DELETE FROM sessions WHERE digest=?", accounts.digest(token))
+
             new = accounts.login(db, data) if path == "login" else ""
+            if new is None:
+                db.conn.commit()  # persist the attempt counter even when HTTP returns 401
+                raise Fault("E-poçt və ya şifrə yanlışdır.", 401)
+            db.run("DELETE FROM sessions WHERE digest=?", accounts.digest(token))
             secure = "; Secure" if os.getenv("VERCEL") or env.get("wsgi.url_scheme") == "https" else ""
             headers.append(("Set-Cookie", f"sid={new}; Path=/; HttpOnly; SameSite=Lax; Max-Age={43200 if new else 0}{secure}"))
             return {"ok": True}
@@ -72,8 +77,20 @@ def api(env, path, headers):
         if path == "state":
             return views.state(db, user)
         require(user, "Hesaba daxil olun.", 401)
+        if path in ("qr", "design"):
+            oid = parse_qs(env.get("QUERY_STRING", "")).get("id", [""])[0]
+            order = db.one("SELECT id,uid,total,stage FROM orders WHERE id=?", oid)
+            require(order and (user["role"] == "admin" or user["id"] == order["uid"] or
+                    (path == "design" and user["role"] == "baker" and order["stage"] == "preparing")), "İcazə yoxdur.", 403)
+            if path == "design":
+                return db.one("SELECT photo FROM designs WHERE oid=?", oid) or {}
+            import qrcode
+            qr = qrcode.QRCode(box_size=4, border=4)
+            qr.add_data(f"Shirnabat | Demo | {oid} | {order['total']/100:.2f} AZN | {order['stage']}")
+            return {"matrix": qr.get_matrix()}
         if path == "staff":
             allow(user)
+        studio.snapshot(db)
         return COMMANDS[path](db, user, data) or {"ok": True}
 
 
@@ -86,7 +103,7 @@ def app(env, start_response):
     content_type = "application/json; charset=utf-8"
     try:
         file = path or "index.html"
-        if re.fullmatch(r"[\w-]+\.(html|css|js|svg|webp|woff2)", file) and (PUBLIC / file).is_file():
+        if re.fullmatch(r"[\w-]+\.(html|css|js|json|svg|webp|woff2)", file) and (PUBLIC / file).is_file():
             content_type = mimetypes.guess_type(file)[0] or "application/octet-stream"
             body = (PUBLIC / file).read_bytes()
         else:

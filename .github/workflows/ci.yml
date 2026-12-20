@@ -27,6 +27,8 @@ jobs:
           ruff check .
           node --check public/art.js
           node --check public/app.js
+          node --check public/studio.js
+          node --check public/lang.js
       - name: SQLite tests and coverage
         run: |
           coverage run --branch --source=bakery -m unittest discover -v
@@ -48,7 +50,13 @@ jobs:
       - name: Browser checkout and production
         run: |
           npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
-          NODE_PATH="$RUNNER_TEMP/ui/node_modules" node tests/browser.cjs
+          DOC_CAPTURE=1 NODE_PATH="$RUNNER_TEMP/ui/node_modules" node tests/browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ui-proof
+          path: proof/*.jpg
+          if-no-files-found: ignore
       - name: Semgrep
         run: |
           docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep semgrep scan --config p/python --severity ERROR --error --metrics=off bakery api
