@@ -1,12 +1,36 @@
 services:
+  setup:
+    image: python:3.12-alpine
+    volumes:
+      - db_key:/keys/db
+      - app_key:/keys/app
+    environment:
+      LOCAL_DB_PASSWORD: ${LOCAL_DB_PASSWORD:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    command:
+      - python
+      - -c
+      - |
+        from pathlib import Path
+        import os, secrets
+        for name, env in [('db', 'LOCAL_DB_PASSWORD'), ('app', 'ADMIN_PASSWORD')]:
+            path = Path('/keys') / name / 'password'
+            if not path.exists():
+                path.write_text((os.getenv(env) or secrets.token_urlsafe(24)) + '\n')
+                os.chown(path, 10001 if name == 'app' else 70, 10001)
+                path.chmod(0o400 if name == 'app' else 0o440)
   db:
     image: postgres:16-alpine
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     environment:
       POSTGRES_USER: shirnabat
       POSTGRES_DB: shirnabat
-      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-local-dev-db-only}
+      POSTGRES_PASSWORD_FILE: /keys/db/password
     volumes:
       - bakery_db:/var/lib/postgresql/data
+      - db_key:/keys/db:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U shirnabat -d shirnabat"]
       interval: 3s
@@ -16,12 +40,16 @@ services:
     build: .
     image: shirnabat:local
     ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - app_key:/keys/app:ro
+      - db_key:/keys/db:ro
     environment:
-      DATABASE_URL: postgresql://shirnabat:${LOCAL_DB_PASSWORD:-local-dev-db-only}@db:5432/shirnabat
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@shirnabat.az}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Local-Demo-Only-2026}
     depends_on:
       db:
         condition: service_healthy
+    command: ["python", "-m", "bakery.serve"]
 volumes:
   bakery_db:
+  db_key:
+  app_key:

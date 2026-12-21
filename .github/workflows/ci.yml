@@ -52,7 +52,7 @@ jobs:
       - name: Browser checkout and production
         run: |
           npm install --prefix "$RUNNER_TEMP/ui" --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
-          DOC_CAPTURE=1 NODE_PATH="$RUNNER_TEMP/ui/node_modules" node tests/browser.cjs
+          NODE_PATH="$RUNNER_TEMP/ui/node_modules" node tests/browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

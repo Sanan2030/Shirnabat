@@ -18,8 +18,7 @@ async function run() {
     return p;
   };
   async function proof(p,name){
-    const file=await p.screenshot({type:"jpeg",quality:86,style:"#toast{display:none!important}",path:"proof/"+name+".jpg"});
-    if(process.env.DOC_CAPTURE==="1")for(const part of file.toString("base64").match(/.{1,3900}/g))console.log("SHOT:"+name+":"+part);
+    await p.screenshot({type:"jpeg",quality:86,style:"#toast{display:none!important}",path:"proof/"+name+".jpg"});
   }
   const click = (p, name) => p.getByRole("button", {name,exact:true}).first().click();
   const fill = (p, field, text) => p.locator("dialog [name=" + field + "]").fill(text);
@@ -47,7 +46,8 @@ async function run() {
     await proof(a,"menu");
     await click(a,"Daxil ol");
     await fill(a,"email","admin@shirnabat.az");
-    await fill(a,"password","Local-Demo-Only-2026");
+    const bootstrap = require("node:child_process").execFileSync("docker",["compose","exec","-T","app","cat","/keys/app/password"],{encoding:"utf8"}).trim();
+    await fill(a,"password",bootstrap);
     await a.locator('dialog [type="submit"]').click();
     await click(a,"Təsdiqlə");
     await a.locator(".preparing").waitFor();

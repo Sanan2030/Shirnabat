@@ -4,7 +4,7 @@
 
 Bir şirniyyat evində onlayn sifariş, istehsal, xammal anbarı, kassa və çatdırılmanı birləşdirən semestr layihəsi. Müştəri sifariş verdikdə resept üzrə xammal rezerv olunur. Aşpaz faktiki sərfi təsdiqlədikdə qalıq azalır. Eyni ehtiyat iki sifarişə ayrıla bilməz.
 
-**[Layihə sənədi](docs/Shirnabat-Layihe.pdf)** · **[Vercel təlimatı](docs/Shirnabat-Vercel.pdf)** · [Bütün sənədlər](docs/README.md)
+**[AzTU · Yekun PDF, 50 səhifə](docs/Shirnabat-AzTU.pdf)** · [FR və sınaq matrisi](docs/TRACEABILITY.md) · [API kataloqu](https://shirnabat.vercel.app/api.html) · **[Vercel təlimatı](docs/Shirnabat-Vercel.pdf)** · [Bütün sənədlər](docs/README.md)
 
 ## Bir əmrlə demo
 
@@ -14,7 +14,7 @@ Docker və Compose v2 quraşdırılmış kompüterdə repozitoriyanın kökünd�
 docker compose up
 ```
 
-[Mağaza](http://127.0.0.1:3000) və [baza yoxlaması](http://127.0.0.1:3000/health). İlk yığım internet tələb edir. Tətbiq PostgreSQL hazır olanda başlayır. Lokal Compose demosunda giriş `admin@shirnabat.az` və `Local-Demo-Only-2026` ilədir. Açıq demo şifrəsini buludda işlətməyin. `docker compose down` verilənləri həcmdə saxlayır. Kodu dəyişdikdən sonra `docker compose up --build` işlədin.
+[Mağaza](http://127.0.0.1:3000) və [baza yoxlaması](http://127.0.0.1:3000/health). İlk yığım internet tələb edir. Tətbiq PostgreSQL hazır olanda başlayır. İlk açılışda Docker admin və baza üçün ayrıca təsadüfi şifrələr yaradır. Admin ünvanı `admin@shirnabat.az` olaraq qalır. Lokal ilkin şifrəni yalnız şəxsi terminalda `docker compose exec app cat /keys/app/password` ilə oxuyun. Onu GitHub-a və ya jurnala əlavə etməyin. Mövcud verilənlər həcmini yeniləyərkən ilk işəsalmadan əvvəl köhnə bazanın parolunu `LOCAL_DB_PASSWORD` kimi lokal mühitdə verin. Əvvəlki administrator şifrəsi yalnız profil vasitəsilə dəyişir. `docker compose down` verilənləri həcmdə saxlayır. Kodu dəyişdikdən sonra `docker compose up --build` işlədin.
 
 Müştəri üçün **Daxil ol → Yeni müştəri hesabı yarat** seçin. İşçiləri administrator **Hesablar** bölməsindən yaradır. Kart və beh simulyasiyadır. Yalnız uydurma sınaq məlumatlarından istifadə edin.
 

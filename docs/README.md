@@ -2,11 +2,14 @@
 
 Tətbiq reseptə əsasən xammalı sifariş anında rezerv edir, istehsal bitəndə faktiki sərfi silir. Eyni sistem hazır məhsul satışını, kuryeri və növbəni izləyir.
 
-- [Layihənin PDF sənədi](Shirnabat-Layihe.pdf)
+- **[AzTU · Yekun sənəd, 50 səhifə](Shirnabat-AzTU.pdf)**
+- [24 funksional tələb və yoxlama matrisi](TRACEABILITY.md)
+- [OpenAPI 3.0.3](../public/openapi.json)
+- [Əvvəlki PDF ünvanında da yekun nəşr](Shirnabat-Layihe.pdf)
 - [Vercel üzrə PDF təlimat](Shirnabat-Vercel.pdf)
 - [Quraşdırma, demo hesabı və kod xəritəsi](../README.md)
 - [İstifadəçi hekayələri, qəbul meyarları və Given–When–Then](REQUIREMENTS.md)
-- [ADR 001 və ADR 002](ADR.md)
+- [ADR 001–005](ADR.md)
 - [C4 kontekst və konteyner diaqramları, ERD və statuslar](ARCHITECTURE.md)
 - [HTTP API, icazələr və nümunələr](API.md)
 - [Testlər, AI, asılılıqlar, istismar və müdafiə](PROCESS.md)
