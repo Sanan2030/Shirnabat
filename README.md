@@ -4,7 +4,7 @@
 
 Bir şirniyyat evində onlayn sifariş, istehsal, xammal anbarı, kassa və çatdırılmanı birləşdirən semestr layihəsi. Müştəri sifariş verdikdə resept üzrə xammal rezerv olunur. Aşpaz faktiki sərfi təsdiqlədikdə qalıq azalır. Eyni ehtiyat iki sifarişə ayrıla bilməz.
 
-**[AzTU · Yekun PDF, 50 səhifə](docs/Shirnabat-AzTU.pdf)** · [FR və sınaq matrisi](docs/TRACEABILITY.md) · [API kataloqu](https://shirnabat.vercel.app/api.html) · **[Vercel təlimatı](docs/Shirnabat-Vercel.pdf)** · [Bütün sənədlər](docs/README.md)
+**[AzTU · Yekun PDF, 50 səhifə](docs/Shirnabat-AzTU.pdf)** · [Müdafiə təqdimatı, 10 slayd](docs/Shirnabat-AzTU-Mudafie.pptx) · [FR və sınaq matrisi](docs/TRACEABILITY.md) · [API kataloqu](https://shirnabat.vercel.app/api.html) · **[Vercel təlimatı](docs/Shirnabat-Vercel.pdf)** · [Bütün sənədlər](docs/README.md)
 
 ## Bir əmrlə demo
 

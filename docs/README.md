@@ -3,6 +3,7 @@
 Tətbiq reseptə əsasən xammalı sifariş anında rezerv edir, istehsal bitəndə faktiki sərfi silir. Eyni sistem hazır məhsul satışını, kuryeri və növbəni izləyir.
 
 - **[AzTU · Yekun sənəd, 50 səhifə](Shirnabat-AzTU.pdf)**
+- [Müdafiə təqdimatı və spiker qeydləri, 10 slayd](Shirnabat-AzTU-Mudafie.pptx)
 - [24 funksional tələb və yoxlama matrisi](TRACEABILITY.md)
 - [OpenAPI 3.0.3](../public/openapi.json)
 - [Əvvəlki PDF ünvanında da yekun nəşr](Shirnabat-Layihe.pdf)
